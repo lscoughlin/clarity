@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+- Add AsciiDoc support: a new `asciidoc:` list of globs per index.
+  Documents are chunked by `=` section with the same heading
+  breadcrumb as Markdown. The title and header attributes become
+  frontmatter metadata. Comments, block delimiters and attribute
+  lines are stripped. `include::`, attribute substitution and
+  conditionals are not resolved.
+- Files indexed under `asciidoc:` use a distinct checksum, so moving
+  a file between `markdown:` and `asciidoc:` re-parses it.
+
 ## 1.1.0
 
 - Add `--idle-timeout=<duration>` to `clarity daemon`. Use seconds, or
