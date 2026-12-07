@@ -89,6 +89,20 @@ class GlobResolverTest {
     }
 
     @Test
+    void resolvesNestedAsciidocUnderRecursiveGlob(@TempDir Path base) throws IOException {
+        Files.createDirectories(base.resolve("docs/deploy"));
+        Files.writeString(base.resolve("docs/top.adoc"), "= Top\n");
+        Files.writeString(base.resolve("docs/deploy/nested.adoc"), "= Nested\n");
+        Files.writeString(base.resolve("docs/skip.md"), "nope\n");
+
+        List<Path> hits = GlobResolver.resolve(base, List.of("**/*.adoc"));
+
+        assertEquals(
+                List.of(base.resolve("docs/deploy/nested.adoc"), base.resolve("docs/top.adoc")),
+                hits);
+    }
+
+    @Test
     void absoluteGlobRejected(@TempDir Path base) {
         assertThrows(
                 IllegalArgumentException.class,

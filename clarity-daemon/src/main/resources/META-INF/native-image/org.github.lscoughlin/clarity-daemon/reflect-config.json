@@ -162,6 +162,16 @@
           "java.util.List",
           "org.github.lscoughlin.clarity.parser.ClarityConfig$SourceConfig"
         ]
+      },
+      {
+        "name": "<init>",
+        "parameterTypes": [
+          "java.lang.String",
+          "java.util.List",
+          "java.util.List",
+          "java.util.List",
+          "org.github.lscoughlin.clarity.parser.ClarityConfig$SourceConfig"
+        ]
       }
     ]
   },

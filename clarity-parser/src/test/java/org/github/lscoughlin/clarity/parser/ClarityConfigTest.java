@@ -20,6 +20,8 @@ class ClarityConfigTest {
                     index_path: /tmp/clarity/my_docs
                     markdown:
                       - doc/**/*.md
+                    asciidoc:
+                      - docs/**/*.adoc
                     yaml:
                       - doc/**/*.yaml
                     source:
@@ -33,6 +35,7 @@ class ClarityConfigTest {
         ClarityConfig.IndexConfig docs = config.index().get("my_docs");
         assertEquals("/tmp/clarity/my_docs", docs.indexPath());
         assertEquals(List.of("doc/**/*.md"), docs.markdown());
+        assertEquals(List.of("docs/**/*.adoc"), docs.asciidoc());
         assertEquals(List.of("doc/**/*.yaml"), docs.yaml());
         assertEquals(List.of("java", "pascal", "go", "rust", "swift"), docs.source().kind());
         assertEquals(List.of("src/main/java/**/*.java"), docs.source().include());
@@ -44,7 +47,48 @@ class ClarityConfigTest {
 
         ClarityConfig.IndexConfig tiny = config.index().get("tiny");
         assertTrue(tiny.markdown().isEmpty());
+        assertTrue(tiny.asciidoc().isEmpty());
         assertTrue(tiny.yaml().isEmpty());
+    }
+
+    @Test
+    void asciidocRoundTripsThroughCanonicalConstructor() {
+        ClarityConfig.IndexConfig index =
+                new ClarityConfig.IndexConfig(
+                        "/tmp/x",
+                        List.of("doc/**/*.md"),
+                        List.of("docs/**/*.adoc"),
+                        List.of("data/**/*.yaml"),
+                        null);
+
+        assertEquals(List.of("docs/**/*.adoc"), index.asciidoc());
+        assertEquals(
+                index,
+                new ClarityConfig.IndexConfig(
+                        "/tmp/x",
+                        List.of("doc/**/*.md"),
+                        List.of("docs/**/*.adoc"),
+                        List.of("data/**/*.yaml"),
+                        null));
+    }
+
+    @Test
+    void fourArgConstructorYieldsEmptyAsciidoc() {
+        ClarityConfig.IndexConfig index =
+                new ClarityConfig.IndexConfig(
+                        "/tmp/x", List.of("doc/**/*.md"), List.of("data/**/*.yaml"), null);
+
+        assertTrue(index.asciidoc().isEmpty());
+        assertEquals(List.of("doc/**/*.md"), index.markdown());
+        assertEquals(List.of("data/**/*.yaml"), index.yaml());
+    }
+
+    @Test
+    void asciidocNullBecomesEmpty() {
+        ClarityConfig.IndexConfig index =
+                new ClarityConfig.IndexConfig("/tmp/x", null, null, null, null);
+
+        assertTrue(index.asciidoc().isEmpty());
     }
 
     @Test
