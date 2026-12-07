@@ -1,7 +1,7 @@
 # Architecture
 
 Clarity is a local-first search system for a project's own docs:
-Markdown, YAML, and source-code comments are indexed per project
+Markdown, AsciiDoc, YAML, and source-code comments are indexed per project
 and served to a CLI and to MCP clients. All indexing and search
 runs on-device; the only network use is a one-time embedding
 model download (see below).
@@ -14,12 +14,15 @@ Four Maven modules, one direction of dependence:
   (`.clarity/config.yaml`), glob resolution, and chunking:
   `MarkdownChunker` (one chunk per heading section, leading
   text as its own chunk, leading YAML frontmatter as a
-  `frontmatter` chunk), `YamlLoader` (whole file, one chunk),
+  `frontmatter` chunk), `AsciiDocChunker` (line-based, one chunk
+  per `=` section, header attributes as frontmatter),
+  `YamlLoader` (whole file, one chunk),
   `CommentExtractor` (comment runs and block comments only —
   code tokens never enter the index). Every `Chunk` carries
   `sourcePath`, a heading breadcrumb, text, a 1-based
   `startLine`, and the file's parsed frontmatter (empty unless
-  it's a Markdown file with a YAML-mapping frontmatter block) —
+  it's a Markdown file with a YAML-mapping frontmatter block or an
+  AsciiDoc file with a document header) —
   every chunk from that file carries the same frontmatter, not
   just the standalone `frontmatter` chunk.
 - `clarity-daemon` — owns indexing and the Lucene indexes: one

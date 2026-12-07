@@ -7,8 +7,8 @@ prior assumptions.
 
 ## Project in 30 seconds
 
-Clarity is an MCP server over a local docs corpus (Markdown + YAML
-+ source comments). Users declare named indexes in
+Clarity is an MCP server over a local docs corpus (Markdown +
+AsciiDoc + YAML + source comments). Users declare named indexes in
 `.clarity/config.yaml`; Clarity builds one Lucene index per name
 and serves search results to MCP clients and a CLI. Working
 system: three modules, Lucene text + vector backends, Unix-socket
@@ -20,7 +20,7 @@ daemon with watcher and auto-start, shaded fat jars,
 - `pom.xml` — parent pom (Java 25, UTF-8): `dependencyManagement`
   pins (Lucene 10.5.1, Jackson 3, commonmark-java, SLF4J/Logback,
   picocli, MCP SDK 2.0.1, JUnit 5) plus surefire config.
-- `clarity-parser/` — config model, Markdown/YAML/comment
+- `clarity-parser/` — config model, Markdown/AsciiDoc/YAML/comment
   chunking, glob resolution. Pure library: no Lucene here.
 - `clarity-daemon/` — orchestration (`IndexService`), the Lucene
   backend behind the `SearchBackend` port, the single-writer
@@ -84,6 +84,7 @@ adapter. Each module owns `src/main/java`, `src/main/resources`,
 - Default location: `.clarity/config.yaml`, resolved relative to
   the working directory at startup.
 - Shape: `index.<name>.index_path`, `index.<name>.markdown[]`,
+  `index.<name>.asciidoc[]` (optional, default empty),
   `index.<name>.yaml[]`, `index.<name>.source.kind[]`,
   `index.<name>.source.include[]`.
 - Globs are Ant-style (`**` crosses directories). Never widen a
@@ -94,6 +95,13 @@ adapter. Each module owns `src/main/java`, `src/main/resources`,
 
 - Markdown → chunk by heading via `commonmark-java`; pre-heading
   text is one leading chunk.
+- AsciiDoc (`asciidoc:`) → line-based `AsciiDocChunker`, no
+  Asciidoctor: one chunk per `=` section; header attributes
+  (title plus `:name: value` entries) become `frontmatter` on every
+  chunk; `//` and `////` comments and block delimiters are dropped,
+  listing block content is kept. No `include::` resolution, no
+  attribute substitution, no conditionals; underline-style titles
+  are plain text.
 - YAML → whole file, one document (parsed with Jackson 3).
 - Source → comments only; code tokens must never enter the index.
   `source.kind` selects the comment syntax per language

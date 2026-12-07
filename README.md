@@ -1,7 +1,7 @@
 # Clarity
 
 Clarity is an MCP server for your local documentation corpus in
-Markdown and YAML.
+Markdown, AsciiDoc, and YAML.
 
 Point it at the docs and source comments you already have, and it
 indexes them for fast lookup through the
@@ -30,11 +30,21 @@ grounded in their own project's docs — not the public internet.
 | File kind | What is indexed |
 |-----------|-----------------|
 | Markdown (`markdown:`) | One chunk per heading section (via `commonmark-java`). Text outside any heading is indexed as a single leading chunk. |
+| AsciiDoc (`asciidoc:`) | One chunk per `=` section; header attributes become frontmatter metadata; comments and block delimiters stripped. |
 | YAML (`yaml:`) | The whole file as a single document. |
 | Source (`source:`) | Comments only — code is stripped and just the extracted comments are indexed. |
 
 Only files matching an include glob are indexed. Re-running the
 indexer picks up added, changed, and deleted files.
+
+AsciiDoc is read by a small line-based chunker, not a full
+renderer. The document title (`= Title`) and header attributes
+(`:tags: a, b`) become `frontmatter` on every chunk; `//` and
+`////` comments and block delimiters are dropped, while listing
+block content is kept. Not supported: `include::` resolution,
+attribute substitution (`{name}` is left as written),
+conditional directives (`ifdef::`, `ifndef::`, `endif::`), and
+legacy underline-style titles (indexed as plain text).
 
 ## Configuration
 
@@ -47,6 +57,8 @@ index:
     index_path: /path/to/index/directory
     markdown:
       - doc/**/*.md
+    asciidoc:
+      - doc/**/*.adoc
     yaml:
       - doc/**/*.yaml
     source:
@@ -65,6 +77,8 @@ Reference:
 - `index.<name>.index_path` — where that index is stored on disk.
 - `index.<name>.markdown` — list of globs for Markdown files,
   chunked by heading.
+- `index.<name>.asciidoc` — list of globs for AsciiDoc files,
+  chunked by `=` section. Optional; defaults to empty.
 - `index.<name>.yaml` — list of globs for YAML files, indexed
   whole-file.
 - `index.<name>.source.kind` — source languages whose comment
@@ -86,7 +100,8 @@ or `build/` slow down indexing and pollute results.
 A multi-module Maven project:
 
 - **clarity-parser** — config model (`.clarity/config.yaml`),
-  Markdown/YAML/comment chunking, glob resolution. Pure library,
+  Markdown/AsciiDoc/YAML/comment chunking, glob resolution. Pure
+  library,
   no Lucene.
 - **clarity-daemon** — owns indexing and the Lucene indexes: one
   index per named entry, one document per chunk, path-keyed
