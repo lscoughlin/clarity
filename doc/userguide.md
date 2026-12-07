@@ -29,6 +29,8 @@ index:
     index_path: /path/to/index/directory
     markdown:
       - doc/**/*.md
+    asciidoc:
+      - doc/**/*.adoc
     yaml:
       - doc/**/*.yaml
     source:
@@ -44,6 +46,17 @@ source files index comments only. Globs are Ant-style (`**`
 crosses directories). Commit `config.yaml`; the runtime files
 beside it (`clarity.sock`, `daemon.lock`, `daemon.log`) are
 local state — ignore them.
+
+AsciiDoc files listed under `asciidoc:` get one chunk per `=`
+section. The document title and header attributes (for example
+`:tags: search, index`) become `frontmatter` on every chunk.
+Comment lines and block delimiters are dropped; the contents of
+listing blocks are kept. Files are routed by the config key, not
+the extension, so list `.adoc` (or `.asciidoc`) globs under
+`asciidoc:`. Clarity does not resolve `include::`, substitute
+attributes (`{name}` stays as written), evaluate `ifdef::` /
+`ifndef::` conditionals, or treat underline-style titles as
+headings.
 
 ## Index and query
 
