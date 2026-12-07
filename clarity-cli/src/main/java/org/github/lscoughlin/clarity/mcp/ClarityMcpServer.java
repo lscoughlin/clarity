@@ -340,7 +340,7 @@ public final class ClarityMcpServer implements Callable<Integer> {
         HealthFunction health = () -> DaemonClient.health(target);
         var transport = new StdioServerTransportProvider(new JacksonMcpJsonMapper(JSON));
         McpServer.sync(transport)
-                .serverInfo("clarity", "1.2.0")
+                .serverInfo("clarity", "1.3.0-SNAPSHOT")
                 .tools(
                         buildSearchTool(search),
                         buildListIndexesTool(listIndexes),

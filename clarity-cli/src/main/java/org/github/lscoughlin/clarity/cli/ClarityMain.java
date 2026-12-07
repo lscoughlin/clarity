@@ -18,7 +18,7 @@ import picocli.CommandLine.Model.CommandSpec;
 @Command(
         name = "clarity",
         mixinStandardHelpOptions = true,
-        version = "clarity 1.2.0",
+        version = "clarity 1.3.0-SNAPSHOT",
         description = "Index and search a local documentation corpus.",
         subcommands = {
             IndexCommand.class,
