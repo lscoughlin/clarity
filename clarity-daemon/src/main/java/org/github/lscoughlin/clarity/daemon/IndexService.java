@@ -205,6 +205,9 @@ public final class IndexService implements Closeable {
         for (var file : GlobResolver.resolve(baseDir, index.markdown())) {
             jobs.add(new FileParser.FileJob(file, relative(file), FileParser.Category.MARKDOWN, ""));
         }
+        for (var file : GlobResolver.resolve(baseDir, index.asciidoc())) {
+            jobs.add(new FileParser.FileJob(file, relative(file), FileParser.Category.ASCIIDOC, ""));
+        }
         for (var file : GlobResolver.resolve(baseDir, index.yaml())) {
             jobs.add(new FileParser.FileJob(file, relative(file), FileParser.Category.YAML, ""));
         }

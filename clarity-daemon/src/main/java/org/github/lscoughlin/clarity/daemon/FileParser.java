@@ -15,6 +15,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.github.lscoughlin.clarity.parser.AsciiDocChunker;
 import org.github.lscoughlin.clarity.parser.Chunk;
 import org.github.lscoughlin.clarity.parser.CommentExtractor;
 import org.github.lscoughlin.clarity.parser.MarkdownChunker;
@@ -34,12 +35,15 @@ import org.slf4j.LoggerFactory;
  */
 final class FileParser {
     private static final Logger LOG = LoggerFactory.getLogger(FileParser.class);
+    /** Prefix hashed ahead of ASCIIDOC bytes so the checksum differs from MARKDOWN's. */
+    private static final String ASCIIDOC_SALT = "asciidoc\0";
 
     /** One file to handle, with its parse category resolved. */
     record FileJob(Path file, String relativePath, Category category, String kind) {}
 
     enum Category {
         MARKDOWN,
+        ASCIIDOC,
         YAML,
         SOURCE
     }
@@ -79,7 +83,7 @@ final class FileParser {
 
     private static ParsedFile parseOne(FileJob job, String knownChecksum) throws IOException {
         var bytes = Files.readAllBytes(job.file());
-        var checksum = sha256(bytes);
+        var checksum = checksum(job.category(), bytes);
         if (checksum.equals(knownChecksum)) {
             return new ParsedFile(job.relativePath(), checksum, List.of(), true);
         }
@@ -87,6 +91,7 @@ final class FileParser {
         List<Chunk> chunks =
                 switch (job.category()) {
                     case MARKDOWN -> MarkdownChunker.chunk(job.relativePath(), content);
+                    case ASCIIDOC -> AsciiDocChunker.chunk(job.relativePath(), content);
                     case YAML -> List.of(YamlLoader.load(job.relativePath(), content));
                     case SOURCE ->
                         CommentExtractor.extract(job.relativePath(), job.kind(), content);
@@ -97,6 +102,23 @@ final class FileParser {
                 .addArgument(chunks.size())
                 .log();
         return new ParsedFile(job.relativePath(), checksum, chunks, false);
+    }
+
+    /**
+     * Known-checksum key for a file. The category salts the digest for
+     * ASCIIDOC only, so moving a file between {@code markdown:} and
+     * {@code asciidoc:} globs re-parses it, while existing MARKDOWN, YAML
+     * and SOURCE checksums stay plain {@code sha256(bytes)}.
+     */
+    static String checksum(Category category, byte[] bytes) {
+        if (category == Category.ASCIIDOC) {
+            var salt = ASCIIDOC_SALT.getBytes(StandardCharsets.UTF_8);
+            var salted = new byte[salt.length + bytes.length];
+            System.arraycopy(salt, 0, salted, 0, salt.length);
+            System.arraycopy(bytes, 0, salted, salt.length, bytes.length);
+            return sha256(salted);
+        }
+        return sha256(bytes);
     }
 
     static String sha256(byte[] bytes) {

@@ -1,6 +1,7 @@
 package org.github.lscoughlin.clarity.daemon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -65,6 +66,55 @@ class FileParserTest {
         List<ParsedFile> second = FileParser.parseAll(jobs, known);
         assertTrue(second.get(0).skipped());
         assertTrue(second.get(0).chunks().isEmpty());
+    }
+
+    @Test
+    void asciidocJobParsesSectionsDeterministically(@TempDir Path base) throws IOException {
+        Path adoc = base.resolve("guide.adoc");
+        Files.writeString(
+                adoc,
+                """
+                = Guide
+                :tags: search, index
+
+                == Setup
+                // hidden comment
+                ----
+                = not a heading
+                ----
+                Run the build.
+
+                == Table
+                |===
+                | a | b
+                |===
+                """);
+        List<FileJob> jobs = List.of(new FileJob(adoc, "guide.adoc", Category.ASCIIDOC, ""));
+
+        List<ParsedFile> first = FileParser.parseAll(jobs, Map.of());
+        // Title section (empty body), Setup, Table.
+        assertEquals(3, first.get(0).chunks().size());
+        assertEquals(List.of("Guide", "Setup"), first.get(0).chunks().get(1).headingPath());
+        assertEquals("= not a heading\nRun the build.", first.get(0).chunks().get(1).text());
+        assertEquals(Map.of("title", "Guide", "tags", "search, index"),
+                first.get(0).chunks().get(1).frontmatter());
+        for (int i = 0; i < 5; i++) {
+            assertEquals(first, FileParser.parseAll(jobs, Map.of()), "rep " + i);
+        }
+
+        List<ParsedFile> second = FileParser.parseAll(jobs, Map.of("guide.adoc", first.get(0).checksum()));
+        assertTrue(second.get(0).skipped());
+    }
+
+    @Test
+    void asciidocChecksumDiffersFromMarkdownForSameBytes() {
+        byte[] bytes = "= Same\n\nBody.\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        String markdown = FileParser.checksum(Category.MARKDOWN, bytes);
+        String asciidoc = FileParser.checksum(Category.ASCIIDOC, bytes);
+        assertEquals(FileParser.sha256(bytes), markdown);
+        assertNotEquals(markdown, asciidoc);
+        assertEquals(markdown, FileParser.checksum(Category.MARKDOWN, bytes));
+        assertEquals(asciidoc, FileParser.checksum(Category.ASCIIDOC, bytes));
     }
 
     private static List<FileJob> collectJobs(Path base) throws IOException {

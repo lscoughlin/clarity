@@ -395,6 +395,44 @@ class IndexServiceTest {
         }
     }
 
+    @Test
+    void asciidocIndexesEditsAndDeletes(@TempDir Path base) throws IOException {
+        Files.createDirectories(base.resolve(".clarity"));
+        Files.createDirectories(base.resolve("doc"));
+        Files.writeString(
+                base.resolve(".clarity/config.yaml"),
+                "index:\n  docs:\n    index_path: index/docs\n    asciidoc:\n      - doc/**/*.adoc\n");
+        Path guide = base.resolve("doc/setup.adoc");
+        Files.writeString(
+                guide, "= Guide\n:tags: search\n\n== Install\nRun the installer quickly.\n");
+        try (IndexService service = IndexService.open(base)) {
+            ReindexStats first = service.reindex().get("docs");
+            assertEquals(1, first.added());
+
+            List<Hit> hits = service.search("docs", "installer", 10);
+            assertEquals(1, hits.size());
+            assertEquals("doc/setup.adoc", hits.get(0).sourcePath());
+            assertEquals("Guide / Install", hits.get(0).heading());
+            assertEquals("search", hits.get(0).frontmatter().get("tags"));
+
+            // Unchanged .adoc on a second pass is skipped: no document writes.
+            long writes = service.writeCounts().get("docs");
+            service.reindex();
+            assertEquals(writes, (long) service.writeCounts().get("docs"));
+
+            Files.writeString(guide, "= Guide\n\n== Install\nRun the wizard quickly.\n");
+            ReindexStats edited = service.reindexIndex("docs");
+            assertEquals(1, edited.changed());
+            assertTrue(service.search("docs", "installer", 10).isEmpty());
+            assertEquals(1, service.search("docs", "wizard", 10).size());
+
+            Files.delete(guide);
+            ReindexStats deleted = service.reindexIndex("docs");
+            assertEquals(1, deleted.removed());
+            assertTrue(service.search("docs", "wizard", 10).isEmpty());
+        }
+    }
+
     private static void writeCorpus(Path base) throws IOException {
         Files.createDirectories(base.resolve(".clarity"));
         Files.createDirectories(base.resolve("doc"));

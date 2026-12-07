@@ -44,7 +44,7 @@ public record Chunk(
                         : Collections.unmodifiableMap(new LinkedHashMap<>(frontmatter));
     }
 
-    /** Heading breadcrumb, e.g. {@code "Usage / Indexing"}. Empty for non-Markdown chunks. */
+    /** Heading breadcrumb, e.g. {@code "Usage / Indexing"}. Empty for chunks outside any heading (YAML, source comments, pre-heading text). */
     public String heading() {
         return String.join(" / ", headingPath);
     }
