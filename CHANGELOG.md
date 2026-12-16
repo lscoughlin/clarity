@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+- Add an optional `description` field to each index in `.clarity/config.yaml`.
+  The MCP `list_indexes` tool returns descriptions alongside index names
+  and document counts so clients can choose which index to search.
+- Bundle the CLI and daemon jars with the launcher in `clarity.zip`.
+
 ## 1.2.0
 
 - Add AsciiDoc support: a new `asciidoc:` list of globs per index.

@@ -4,6 +4,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
@@ -137,6 +138,21 @@ public final class Daemon implements Closeable {
         structureLock.readLock().lock();
         try {
             return service.counts();
+        } finally {
+            structureLock.readLock().unlock();
+        }
+    }
+
+    Map<String, IndexInfo> indexInfo() throws IOException {
+        structureLock.readLock().lock();
+        try {
+            var indexes = new HashMap<String, IndexInfo>();
+            for (var entry : service.counts().entrySet()) {
+                var name = entry.getKey();
+                indexes.put(name, new IndexInfo(entry.getValue(),
+                        service.config().index().get(name).description()));
+            }
+            return indexes;
         } finally {
             structureLock.readLock().unlock();
         }

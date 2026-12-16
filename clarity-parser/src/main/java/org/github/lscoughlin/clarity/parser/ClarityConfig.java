@@ -34,14 +34,25 @@ public record ClarityConfig(Map<String, IndexConfig> index, DaemonConfig daemon)
 
     public record IndexConfig(
             String indexPath,
+            String description,
             List<String> markdown,
             List<String> asciidoc,
             List<String> yaml,
             SourceConfig source) {
         public IndexConfig {
+            description = description == null || description.isBlank() ? null : description.strip();
             markdown = markdown == null ? List.of() : List.copyOf(markdown);
             asciidoc = asciidoc == null ? List.of() : List.copyOf(asciidoc);
             yaml = yaml == null ? List.of() : List.copyOf(yaml);
+        }
+
+        public IndexConfig(
+                String indexPath,
+                List<String> markdown,
+                List<String> asciidoc,
+                List<String> yaml,
+                SourceConfig source) {
+            this(indexPath, null, markdown, asciidoc, yaml, source);
         }
 
         /** Pre-AsciiDoc shape: no {@code asciidoc} globs. */

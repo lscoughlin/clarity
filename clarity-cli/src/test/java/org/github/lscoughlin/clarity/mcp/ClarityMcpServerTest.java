@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.github.lscoughlin.clarity.daemon.Hit;
+import org.github.lscoughlin.clarity.daemon.IndexInfo;
 import org.github.lscoughlin.clarity.daemon.ReindexStats;
 import org.github.lscoughlin.clarity.daemon.SearchBackend;
 import org.junit.jupiter.api.Test;
@@ -295,9 +296,11 @@ class ClarityMcpServerTest {
     }
 
     @Test
-    void listIndexesToolReturnsCounts() {
+    void listIndexesToolReturnsCountsAndOptionalDescriptions() {
         McpServerFeatures.SyncToolSpecification spec =
-                ClarityMcpServer.buildListIndexesTool(() -> Map.of("docs", 3));
+                ClarityMcpServer.buildListIndexesTool(() -> Map.of(
+                        "docs", new IndexInfo(3, "User guides and API comments."),
+                        "runbooks", new IndexInfo(0, null)));
 
         assertEquals("list_indexes", spec.tool().name());
 
@@ -306,8 +309,13 @@ class ClarityMcpServerTest {
                         .apply(null, new McpSchema.CallToolRequest("list_indexes", Map.of()));
 
         assertFalse(result.isError());
-        assertTrue(result.content().get(0) instanceof McpSchema.TextContent text
-                && text.text().contains("docs: 3 docs"));
+        assertEquals("docs: 3 docs — User guides and API comments.",
+                ((McpSchema.TextContent) result.content().get(0)).text());
+        assertEquals("runbooks: 0 docs", ((McpSchema.TextContent) result.content().get(1)).text());
+        assertEquals(Map.of("indexes", List.of(
+                        Map.of("name", "docs", "docs", 3, "description", "User guides and API comments."),
+                        Map.of("name", "runbooks", "docs", 0))),
+                result.structuredContent());
     }
 
     @Test

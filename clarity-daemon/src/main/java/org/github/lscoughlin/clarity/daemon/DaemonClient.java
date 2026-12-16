@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -260,13 +261,33 @@ public final class DaemonClient {
     }
 
     public static Map<String, Integer> health(Target target, Spawner spawner) throws IOException {
+        return healthStatus(target, spawner).counts();
+    }
+
+    private static StatusResponse healthStatus(Target target, Spawner spawner) throws IOException {
         ensureRunning(target, spawner);
         StatusResponse response =
                 roundTrip(target, new ControlRequest("health"), StatusResponse.class);
         if (!response.ok()) {
             throw new IOException("daemon error: " + response.error());
         }
-        return response.counts();
+        return response;
+    }
+
+    /** Configured indexes, their document counts, and any descriptions. */
+    public static Map<String, IndexInfo> describeIndexes(Target target) throws IOException {
+        return describeIndexes(target, defaultSpawner());
+    }
+
+    static Map<String, IndexInfo> describeIndexes(Target target, Spawner spawner) throws IOException {
+        var response = healthStatus(target, spawner);
+        if (!response.indexes().isEmpty()) {
+            return response.indexes();
+        }
+        // Older daemons only return counts.
+        var indexes = new HashMap<String, IndexInfo>();
+        response.counts().forEach((name, count) -> indexes.put(name, new IndexInfo(count, null)));
+        return indexes;
     }
 
     /** Configured index names and their current document counts. */

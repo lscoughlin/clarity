@@ -27,6 +27,7 @@ Create `.clarity/config.yaml` in your project:
 index:
   my_docs:                       # index name; one Lucene index per entry
     index_path: /path/to/index/directory
+    description: User guides, configuration examples, and Java API comments.
     markdown:
       - doc/**/*.md
     asciidoc:
@@ -121,6 +122,10 @@ Launch the client jar's `mcp` subcommand over stdio:
   }
 }
 ```
+
+Call `list_indexes` to see each index's name, document count, and optional
+description from `.clarity/config.yaml`. Use the descriptions to pick the
+index relevant to your query.
 
 The `search` tool takes `index` and `query` (plus optional
 `top_n` and `syntax`: `hybrid` (default), `text`, `raw`, or

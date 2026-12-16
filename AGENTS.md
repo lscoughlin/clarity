@@ -83,7 +83,8 @@ adapter. Each module owns `src/main/java`, `src/main/resources`,
 
 - Default location: `.clarity/config.yaml`, resolved relative to
   the working directory at startup.
-- Shape: `index.<name>.index_path`, `index.<name>.markdown[]`,
+- Shape: `index.<name>.index_path`, `index.<name>.description` (optional),
+  `index.<name>.markdown[]`,
   `index.<name>.asciidoc[]` (optional, default empty),
   `index.<name>.yaml[]`, `index.<name>.source.kind[]`,
   `index.<name>.source.include[]`.

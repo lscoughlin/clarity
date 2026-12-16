@@ -136,7 +136,7 @@ public final class DaemonServer implements Closeable {
                     Map<String, ReindexStats> stats = daemon.reindexNow(reindex.index());
                     yield encode(StatusResponse.ok(daemon.counts(), stats));
                 }
-                case "health" -> encode(StatusResponse.ok(daemon.counts()));
+                case "health" -> encode(StatusResponse.health(daemon.indexInfo()));
                 default -> encode(SearchResponse.error("unknown op"));
             };
         } catch (Exception e) {

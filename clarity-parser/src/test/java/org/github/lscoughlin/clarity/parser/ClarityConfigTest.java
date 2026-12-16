@@ -18,6 +18,7 @@ class ClarityConfigTest {
                 index:
                   my_docs:
                     index_path: /tmp/clarity/my_docs
+                    description: " User guides and API comments. "
                     markdown:
                       - doc/**/*.md
                     asciidoc:
@@ -34,6 +35,7 @@ class ClarityConfigTest {
 
         ClarityConfig.IndexConfig docs = config.index().get("my_docs");
         assertEquals("/tmp/clarity/my_docs", docs.indexPath());
+        assertEquals("User guides and API comments.", docs.description());
         assertEquals(List.of("doc/**/*.md"), docs.markdown());
         assertEquals(List.of("docs/**/*.adoc"), docs.asciidoc());
         assertEquals(List.of("doc/**/*.yaml"), docs.yaml());
@@ -46,6 +48,7 @@ class ClarityConfigTest {
         ClarityConfig config = ClarityConfig.parse("index:\n  tiny:\n    index_path: /tmp/x\n");
 
         ClarityConfig.IndexConfig tiny = config.index().get("tiny");
+        assertNull(tiny.description());
         assertTrue(tiny.markdown().isEmpty());
         assertTrue(tiny.asciidoc().isEmpty());
         assertTrue(tiny.yaml().isEmpty());

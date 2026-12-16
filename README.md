@@ -55,6 +55,7 @@ When started with defaults, Clarity looks for
 index:
   my_docs:                       # index name; one Lucene index per entry
     index_path: /path/to/index/directory
+    description: User guides, configuration examples, and Java API comments.
     markdown:
       - doc/**/*.md
     asciidoc:
@@ -75,6 +76,9 @@ Reference:
 - `index.<name>` — a named index. Each name maps to one
   self-contained Lucene index.
 - `index.<name>.index_path` — where that index is stored on disk.
+- `index.<name>.description` — an optional short summary of the index's
+  contents. The MCP `list_indexes` tool returns it alongside the name and
+  document count so clients can choose which index to search.
 - `index.<name>.markdown` — list of globs for Markdown files,
   chunked by heading.
 - `index.<name>.asciidoc` — list of globs for AsciiDoc files,

@@ -1,6 +1,7 @@
 package org.github.lscoughlin.clarity.daemon;
 
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import tools.jackson.databind.DeserializationFeature;
@@ -58,23 +59,30 @@ final class SocketProtocol {
     }
 
     record StatusResponse(
-            boolean ok, Map<String, Integer> counts, Map<String, ReindexStats> stats, String error) {
+            boolean ok,
+            Map<String, Integer> counts,
+            Map<String, ReindexStats> stats,
+            Map<String, IndexInfo> indexes,
+            String error) {
         /** Missing fields deserialize to null (unknown-fields tolerance doesn't cover this). */
         StatusResponse {
             counts = counts == null ? Map.of() : counts;
             stats = stats == null ? Map.of() : stats;
+            indexes = indexes == null ? Map.of() : indexes;
         }
 
-        static StatusResponse ok(Map<String, Integer> counts) {
-            return new StatusResponse(true, counts, Map.of(), null);
+        static StatusResponse health(Map<String, IndexInfo> indexes) {
+            var counts = new HashMap<String, Integer>();
+            indexes.forEach((name, info) -> counts.put(name, info.docs()));
+            return new StatusResponse(true, counts, Map.of(), indexes, null);
         }
 
         static StatusResponse ok(Map<String, Integer> counts, Map<String, ReindexStats> stats) {
-            return new StatusResponse(true, counts, stats, null);
+            return new StatusResponse(true, counts, stats, Map.of(), null);
         }
 
         static StatusResponse error(String message) {
-            return new StatusResponse(false, Map.of(), Map.of(), message);
+            return new StatusResponse(false, Map.of(), Map.of(), Map.of(), message);
         }
     }
 

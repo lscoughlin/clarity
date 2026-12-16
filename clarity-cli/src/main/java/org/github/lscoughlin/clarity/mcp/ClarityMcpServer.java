@@ -14,6 +14,7 @@ import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import org.github.lscoughlin.clarity.daemon.DaemonClient;
 import org.github.lscoughlin.clarity.daemon.Hit;
+import org.github.lscoughlin.clarity.daemon.IndexInfo;
 import org.github.lscoughlin.clarity.daemon.ReindexStats;
 import org.github.lscoughlin.clarity.daemon.SearchBackend;
 import org.slf4j.Logger;
@@ -63,7 +64,7 @@ public final class ClarityMcpServer implements Callable<Integer> {
 
     /** Index-discovery seam. */
     public interface ListIndexesFunction {
-        Map<String, Integer> listIndexes() throws Exception;
+        Map<String, IndexInfo> listIndexes() throws Exception;
     }
 
     /** Reindex seam; {@code indexOrNull} selects one index, or all when null. */
@@ -80,7 +81,7 @@ public final class ClarityMcpServer implements Callable<Integer> {
         McpSchema.Tool tool =
                 McpSchema.Tool.builder()
                         .name("search")
-                        .description("Search the local documentation corpus.")
+                        .description("Search the local documentation corpus. Use list_indexes to find the index relevant to your query.")
                         .inputSchema(
                                 Map.of(
                                         "type", "object",
@@ -203,16 +204,16 @@ public final class ClarityMcpServer implements Callable<Integer> {
         McpSchema.Tool tool =
                 McpSchema.Tool.builder()
                         .name("list_indexes")
-                        .description("List configured indexes and their document counts.")
+                        .description("List configured indexes with content descriptions and document counts so you can choose where to search.")
                         .inputSchema(Map.of("type", "object", "properties", Map.of()))
                         .build();
         return McpServerFeatures.SyncToolSpecification.builder()
                 .tool(tool)
                 .callHandler(
                         (exchange, request) -> {
-                            Map<String, Integer> counts;
+                            Map<String, IndexInfo> indexes;
                             try {
-                                counts = listIndexes.listIndexes();
+                                indexes = listIndexes.listIndexes();
                             } catch (Exception e) {
                                 LOG.atWarn().setMessage("list_indexes failed").setCause(e).log();
                                 return McpSchema.CallToolResult.builder()
@@ -222,14 +223,25 @@ public final class ClarityMcpServer implements Callable<Integer> {
                             }
                             McpSchema.CallToolResult.Builder result =
                                     McpSchema.CallToolResult.builder();
-                            if (counts.isEmpty()) {
+                            if (indexes.isEmpty()) {
                                 result.addTextContent("no indexes configured");
                             }
-                            for (var entry : new TreeMap<>(counts).entrySet()) {
-                                result.addTextContent(
-                                        entry.getKey() + ": " + entry.getValue() + " docs");
+                            var structuredIndexes = new ArrayList<Map<String, Object>>();
+                            for (var entry : new TreeMap<>(indexes).entrySet()) {
+                                var name = entry.getKey();
+                                var info = entry.getValue();
+                                var summary = name + ": " + info.docs() + " docs";
+                                var structuredIndex = new LinkedHashMap<String, Object>();
+                                structuredIndex.put("name", name);
+                                structuredIndex.put("docs", info.docs());
+                                if (info.description() != null) {
+                                    summary += " — " + info.description();
+                                    structuredIndex.put("description", info.description());
+                                }
+                                result.addTextContent(summary);
+                                structuredIndexes.add(structuredIndex);
                             }
-                            return result.build();
+                            return result.structuredContent(Map.of("indexes", structuredIndexes)).build();
                         })
                 .build();
     }
@@ -335,12 +347,12 @@ public final class ClarityMcpServer implements Callable<Integer> {
         SearchFunction search =
                 (index, query, topN, syntax, pathPrefix, fullText) ->
                         DaemonClient.search(target, index, query, topN, syntax, pathPrefix, fullText);
-        ListIndexesFunction listIndexes = () -> DaemonClient.listIndexes(target);
+        ListIndexesFunction listIndexes = () -> DaemonClient.describeIndexes(target);
         ReindexFunction reindex = (indexOrNull) -> DaemonClient.reindexWithStats(target, indexOrNull);
         HealthFunction health = () -> DaemonClient.health(target);
         var transport = new StdioServerTransportProvider(new JacksonMcpJsonMapper(JSON));
         McpServer.sync(transport)
-                .serverInfo("clarity", "1.3.0-SNAPSHOT")
+                .serverInfo("clarity", "1.2.1")
                 .tools(
                         buildSearchTool(search),
                         buildListIndexesTool(listIndexes),

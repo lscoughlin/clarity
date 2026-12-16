@@ -52,6 +52,28 @@ class SocketRoundTripTest {
     }
 
     @Test
+    void describeIndexesUsesReloadedConfig(@TempDir Path base) throws IOException {
+        writeCorpus(base);
+        Path config = base.resolve(ConfigLoader.CONFIG_RELATIVE);
+        Path socket = SocketTestHelper.freshSocket("describe");
+        try (Daemon daemon = Daemon.start(base, Duration.ofMinutes(10));
+                DaemonServer server = DaemonServer.bind(socket)) {
+            server.serve(daemon);
+            var target = DaemonClient.target(base, socket);
+            assertEquals(Map.of("docs", new IndexInfo(1, null)),
+                    DaemonClient.describeIndexes(target, SocketTestHelper.noSpawn()));
+
+            Files.writeString(config, Files.readString(config).replace(
+                    "    index_path:", "    description: Guides to indexing.\n    index_path:"));
+            daemon.reload();
+
+            assertEquals(Map.of("docs", new IndexInfo(1, "Guides to indexing.")),
+                    DaemonClient.describeIndexes(target, SocketTestHelper.noSpawn()));
+            assertEquals(Map.of("docs", 1), DaemonClient.health(target, SocketTestHelper.noSpawn()));
+        }
+    }
+
+    @Test
     void reindexWithStatsReturnsPerFileCounts(@TempDir Path base) throws IOException {
         writeCorpus(base);
         Path socket = SocketTestHelper.freshSocket("reindexstats");
